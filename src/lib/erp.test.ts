@@ -43,7 +43,9 @@ describe('Item Master (SAP, 21 Oct 2026)', () => {
     expect(s.plants[0]).toEqual({ key: '2901', rows: 1704, materials: expect.any(Number) })
     expect(s.groups).toHaveLength(40)
     expect(s.units).toEqual([{ key: 'EA', rows: 4009, materials: expect.any(Number) }, { key: 'G', rows: 1054, materials: expect.any(Number) }, { key: 'KG', rows: 29, materials: expect.any(Number) }, { key: 'M', rows: 7, materials: expect.any(Number) }])
+    // no valuation price yet: the PDF prints 0.01 on 1,629 rows and 0.00 on 404
     expect(s.placeholder).toBe(2033)
+    expect(s.zeroPrice).toBe(404)
     expect(s.priced).toBe(3066)
     expect([s.firstChange, s.lastChange]).toEqual(['2026-09-26', '2026-10-19'])
     expect(s.mtyp).toEqual([{ key: 'ROH', rows: 5099, materials: 2574 }])
@@ -125,7 +127,7 @@ describe('part picker search over the ERP data', () => {
     expect(res.map((c) => c.code)).toEqual(['10000000', '10000271'])
     expect(res[0]).toMatchObject({ source: 'Item master', price: 350, priceSource: 'Item master', volume: 0, uom: 'EA', plant: '1802', description: 'Bearing 20*32*10' })
     // only the ₹ 0.01 placeholder in the item master: no baseline offered, the submitter types the last buying price
-    expect(res[1]).toMatchObject({ price: 0, note: expect.stringContaining('no price') })
+    expect(res[1]).toMatchObject({ price: 0, note: expect.stringMatching(/^Item master has no price \(₹ 0\.01 or 0\.00 at \d+ plants?\)$/) })
     expect(searchErp('10000016', items, byCode)[0]).toMatchObject({ price: 6300, plant: '1801', note: expect.stringContaining('2 of 5 plants priced') })
   })
   it('needs two characters and returns at most the limit', () => {

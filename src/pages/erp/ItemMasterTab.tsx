@@ -52,7 +52,7 @@ export function ItemMasterTab({ data, q, setQ }: { data: ErpData; q: string; set
         <StatTile icon="Factory" label="Plants" value={stats.plants.length} sub={stats.plants.slice(0, 4).map((p) => `${p.key} · ${num(p.rows)}`).join('  ·  ')} />
         <StatTile icon="Boxes" label="Material groups" value={stats.groups.length} sub={`Largest ${stats.groups[0].key} (${num(stats.groups[0].materials)} materials) · units ${stats.units.map((u) => u.key).join(', ')}`} />
         <StatTile icon="IndianRupee" label="Rows with a price" value={num(stats.priced)} pct={stats.priced / stats.rows} warn
-          sub={<>{num(stats.placeholder)} rows carry the ₹ 0.01 placeholder · changed {fmtDate(stats.firstChange)} – {fmtDate(stats.lastChange)}</>}
+          sub={<>{num(stats.placeholder)} rows have no price yet ({num(stats.placeholder - stats.zeroPrice)} at ₹ 0.01, {num(stats.zeroPrice)} at ₹ 0.00) · changed {fmtDate(stats.firstChange)} – {fmtDate(stats.lastChange)}</>}
           active={price === 'placeholder'} onClick={() => setPrice((p) => (p === 'placeholder' ? 'all' : 'placeholder'))} />
       </div>
 
@@ -62,7 +62,7 @@ export function ItemMasterTab({ data, q, setQ }: { data: ErpData; q: string; set
           <Pick label="Plant" value={plant} onChange={setPlant} options={[{ value: 'All', label: 'All plants' }, ...stats.plants.map((p) => ({ value: p.key, label: `Plant ${p.key} (${num(p.rows)})` }))]} />
           <Pick label="Material group" value={group} onChange={setGroup} options={[{ value: 'All', label: 'All groups' }, ...[...stats.groups].sort((a, b) => a.key.localeCompare(b.key)).map((g) => ({ value: g.key, label: `${g.key} (${num(g.rows)})` }))]} />
           <Pick label="Unit" value={unit} onChange={setUnit} options={[{ value: 'All', label: 'All units' }, ...stats.units.map((u) => ({ value: u.key, label: `${u.key} (${num(u.rows)})` }))]} />
-          <Pick label="Price" value={price} onChange={(v) => setPrice(v as PriceFilter)} options={[{ value: 'all', label: 'Any price' }, { value: 'priced', label: 'Priced' }, { value: 'placeholder', label: '₹ 0.01 placeholder' }]} />
+          <Pick label="Price" value={price} onChange={(v) => setPrice(v as PriceFilter)} options={[{ value: 'all', label: 'Any price' }, { value: 'priced', label: 'Priced' }, { value: 'placeholder', label: 'No price (₹ 0.01 or 0.00)' }]} />
           {filtered && <Button size="sm" variant="ghost" icon="X" onClick={clear}>Clear</Button>}
         </>} />
 
