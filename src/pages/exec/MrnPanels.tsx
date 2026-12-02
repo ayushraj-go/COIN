@@ -1,6 +1,7 @@
 // The MRN behind the savings: the receipts of one idea-month (what was counted, what was not and why, Finance's check),
 // the MRN feed with its read log, and the upload of an MRN extract in the ERP layout.
 import { useMemo, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { Idea, MrnLine, MrnReason } from '../../lib/types'
 import { useMe, useStore } from '../../store/useStore'
 import { ideaPlan, MRN_CSV_HEADER, parseMrnCsv } from '../../lib/mrn'
@@ -114,6 +115,7 @@ export function MrnFeedPanel({ className }: { className?: string }) {
   const [upload, setUpload] = useState(false)
   const next = addDays(`${addMonthsYm(last, 2)}-01`, 4)
   const lastRead = reads[0]
+  const nav = useNavigate()
   return (
     <div className={cn('rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 to-white', className)} data-testid="mrn-feed">
       <div className="px-4 py-3 flex flex-wrap items-center gap-3">
@@ -124,6 +126,7 @@ export function MrnFeedPanel({ className }: { className?: string }) {
         </div>
         <div className="flex flex-wrap gap-1.5">
           <Button size="sm" icon={log ? 'ChevronUp' : 'History'} onClick={() => setLog((x) => !x)}>Read log</Button>
+          <Button size="sm" icon="Database" onClick={() => nav('/erp?tab=mrn')}>MRN FY'26 register</Button>
           {me && canPostMrn(me.roles) && <Button size="sm" variant="primary" icon="Upload" onClick={() => setUpload(true)}>Upload MRN extract</Button>}
         </div>
       </div>

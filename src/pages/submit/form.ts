@@ -1,5 +1,6 @@
 // Section 7 — submission form model: typed inputs are kept as strings so partial entry never breaks the live maths.
 import type { Attachment, BuyingType, Commodity, Idea, IdeaPart, IdeaScope, Lever, Part, Supplier, User } from '../../lib/types'
+import type { ErpCandidate } from '../../lib/erp'
 
 /** ERP part search by code, description or commodity, in any case. One idea = one commodity: once one is chosen only its parts are offered */
 export function searchParts(parts: Part[], commodity: string, q: string, commodities: Pick<Commodity, 'code' | 'name'>[]): Part[] {
@@ -26,7 +27,7 @@ export interface FormPart {
   supplierCode: string
   currentSupplier: string
   autoBaseline: number
-  autoBaselineSource: 'LBP' | 'PO price'
+  autoBaselineSource: 'LBP' | 'PO price' | 'Item master'
   baselinePrice: string
   baselineOverrideReason: string
   newPrice: string
@@ -89,6 +90,16 @@ export function fromPart(p: Part, suppliers: Supplier[]): FormPart {
   }
 }
 
+/** A part picked from the ERP data (lib/erp.ts): MRN item codes bring their last MRN price (LBP) and Apr–Sep volume × 2, SAP materials
+ *  their item master price. Neither extract names a vendor, and the idea's commodity is taken as the part's */
+export function fromErp(c: ErpCandidate, commodity: string): FormPart {
+  return {
+    partCode: c.code, description: c.description, uom: c.uom, commodity, supplierCode: '', currentSupplier: 'Vendor not in the ERP extract',
+    autoBaseline: c.price, autoBaselineSource: c.priceSource, baselinePrice: c.price > 0 ? String(c.price) : '', baselineOverrideReason: '',
+    newPrice: '', autoVolume: c.volume, annualVolume: c.volume > 0 ? String(c.volume) : '', volumeOverrideReason: '',
+  }
+}
+
 /** Form part → stored IdeaPart. In `live` mode an empty new price counts as "no change" so the panel shows ₹ 0, never "—". */
 export function toIdeaPart(p: FormPart, live = false): IdeaPart {
   const base = toNum(p.baselinePrice)
@@ -126,7 +137,7 @@ export function fromIdea(i: Idea, partsMaster: Part[], suppliers: Supplier[]): F
       return {
         partCode: ip.partCode, description: ip.description, uom: ip.uom, commodity: m?.commodity ?? i.commodity, supplierCode: ip.currentSupplier.split(' · ')[0],
         currentSupplier: ip.currentSupplier,
-        autoBaseline: auto?.autoBaseline ?? ip.baselinePrice, autoBaselineSource: auto?.autoBaselineSource ?? (ip.baselineSource === 'PO price' ? 'PO price' : 'LBP'),
+        autoBaseline: auto?.autoBaseline ?? ip.baselinePrice, autoBaselineSource: auto?.autoBaselineSource ?? (ip.baselineSource === 'PO price' || ip.baselineSource === 'Item master' ? ip.baselineSource : 'LBP'),
         baselinePrice: String(ip.baselinePrice), baselineOverrideReason: ip.baselineOverrideReason ?? '',
         newPrice: ip.newPrice ? String(ip.newPrice) : '',
         autoVolume: auto?.autoVolume ?? ip.annualVolume, annualVolume: String(ip.annualVolume), volumeOverrideReason: ip.volumeOverrideReason ?? '',

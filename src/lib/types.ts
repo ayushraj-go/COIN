@@ -87,7 +87,7 @@ export interface IdeaPart {
   uom: string
   currentSupplier: string // "V10021 · Sunrise Fasteners"
   baselinePrice: number
-  baselineSource: 'LBP' | 'PO price' | 'Quoted' | 'Override'
+  baselineSource: 'LBP' | 'PO price' | 'Item master' | 'Quoted' | 'Override'
   baselineOverrideReason?: string
   newPrice: number
   approvedPrice?: number

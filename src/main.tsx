@@ -4,8 +4,11 @@ import App from './App'
 import './index.css'
 import { initPalette } from './lib/theme'
 import { BUILD_KEY, isNewerBuild } from './store/session'
+import { ensureErpSeeded } from './lib/erpStore'
 
 initPalette()
+// SAP Item Master + MRN FY'26 into localStorage on the first open (and again whenever the copy is missing)
+void ensureErpSeeded()
 
 // One copy of the data serves every tab of this browser. When a newer build opens in another tab, a tab still running an
 // older build reloads, so no tab keeps writing data in an older shape.

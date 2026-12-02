@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import type { BuyingType, Part, User } from '../lib/types'
+import type { ErpCandidate } from '../lib/erp'
 import { useMe, useStore } from '../store/useStore'
 import { can } from '../lib/nav'
 import { EVIDENCE_TAGS, LEVER_GROUP_STYLE } from '../lib/masters'
@@ -12,7 +13,7 @@ import { approvalLevels, committedInFy, duplicateCandidates, fyMonthsFrom, partA
 import { fyStartYear, inrPrice, inrShort, nextFy, nowIso, num, prevFy, quarterEnd, quarterStart, QUARTER_MONTHS, sum, timeAgo, todayIso } from '../lib/format'
 import { Badge, BucketBadge, Button, Card, Chip, EmptyState, Field, Icon, InfoTip, Modal, Money, PageHeader, Segmented, SourceTag, Tooltip, cn } from '../components/ui'
 import {
-  baselineOverridden, blankForm, fromIdea, fromPart, hasText, isEmptyDraft, isSupplierLever, showsProposedSupplier, toIdeaPart, toNum, toPayload, volumeOverridden,
+  baselineOverridden, blankForm, fromErp, fromIdea, fromPart, hasText, isEmptyDraft, isSupplierLever, showsProposedSupplier, toIdeaPart, toNum, toPayload, volumeOverridden,
   type FormPart, type FormScope, type FormState,
 } from './submit/form'
 import { Attachments, LeverSelect, PartSearch, RouteBadge, RouteStrip, ScopeSupplierPicker, SupplierSearch } from './submit/widgets'
@@ -375,6 +376,11 @@ function SubmitForm({ me, draftParam, campaignParam }: { me: User; draftParam: s
     }
     update(patch, [14])
   }
+  /** A part code from the SAP item master or the MRN FY'26 (ERP data): it joins the idea's commodity; no vendor in the extract */
+  const addErpPart = (c: ErpCandidate) => {
+    update({ parts: [...form.parts, fromErp(c, form.commodity)] }, [14])
+    if (!(c.price > 0)) toast(`${c.code} has no price in the item master — enter its last buying price`, 'info')
+  }
   /** Select all — every part of the chosen supplier in the idea's commodity */
   const addParts = (list: Part[]) => {
     const code = form.commodity || list[0]?.commodity
@@ -599,7 +605,8 @@ function SubmitForm({ me, draftParam, campaignParam }: { me: User; draftParam: s
                 )}
                 <FX label={<L n={15}>Part code(s)</L>} required error={err('parts')} tag={<SourceTag color="var(--color-slate-500)">Multi-select search</SourceTag>}>
                   <PartSearch parts={partPool} commodity={form.commodity} selected={form.parts.map((p) => p.partCode)} onPick={addPart}
-                    restrictNote={isSupplier ? 'Showing parts you supply to Amber' : scopeSupplier ? `Showing parts supplied by ${scopeSupplier.name}` : undefined} />
+                    restrictNote={isSupplier ? 'Showing parts you supply to Amber' : scopeSupplier ? `Showing parts supplied by ${scopeSupplier.name}` : undefined}
+                    erp={isSupplier || scopeSupplier ? undefined : { onPick: addErpPart }} />
                 </FX>
                 <div>
                   <AnimatePresence initial={false}>
