@@ -13,7 +13,7 @@ import { mergePersisted, persistedPart, readSession, writeSession } from './sess
 import { makeSafeStorage } from './safeStorage'
 import { claimMrn, ledgerForMonth, liveForMrn, lockPlan, seasonProfile, simulateMrnMonth, windowTarget } from '../lib/mrn'
 import { addMonthsIso, evalDeptOf, inLockWindow, ladderOf, lockTarget, milestoneSchedule, needsEvaluation, needsSupplierCheck, sendBackTargets, signInId, stageAssignee, SUPPLIER_LINK_PLACEHOLDER, workshopGaps, type SendBackTo } from '../lib/workflow'
-import { addDays, fyEnd, monthLong, nowIso, todayIso, uid, addMonthsYm, fyOf, inrShort, ymOf } from '../lib/format'
+import { addDays, fyEnd, monthLong, nowIso, setDemoDate, todayIso, uid, addMonthsYm, fyOf, inrShort, ymOf } from '../lib/format'
 import { approvalLevels, bucketFor, ideaAnnualised, ideaRealised, phaseByQuarter, summarise } from '../lib/calc'
 import type { OutreachBatch, OutreachKind, SupplierEmailTemplate, SupplierResponse, SupplierResponseStatus, SupplierResponseType } from '../lib/types'
 import { OUTREACH_BATCHES_DEFAULT, SUPPLIER_EMAIL_TEMPLATES_DEFAULT, SUPPLIER_RESPONSES_DEFAULT } from '../lib/masters'
@@ -984,7 +984,8 @@ export const useStore = create<Store>()(
         updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
         setBuyerTarget: (b, v) => set((s) => ({ buyerTargets: { ...s.buyerTargets, [b]: v } })),
         setPlantTarget: (p, v) => set((s) => ({ plantTargets: { ...s.plantTargets, [p]: v } })),
-        resetDemo: () => set({ ...freshData(), filters: DEFAULT_FILTERS, drawerIdeaId: null }),
+        // starting over also returns COIN's date to the real clock
+        resetDemo: () => { setDemoDate(null); set({ ...freshData(), filters: DEFAULT_FILTERS, drawerIdeaId: null }) },
       }
     },
     {

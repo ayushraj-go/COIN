@@ -1,6 +1,6 @@
 // Section 7 — submission form model: typed inputs are kept as strings so partial entry never breaks the live maths.
 import type { Attachment, BuyingType, Commodity, Idea, IdeaPart, IdeaScope, Lever, Part, Supplier, User } from '../../lib/types'
-import type { ErpCandidate } from '../../lib/erp'
+import { ERP_NO_VENDOR, type ErpCandidate } from '../../lib/erp'
 
 /** ERP part search by code, description or commodity, in any case. One idea = one commodity: once one is chosen only its parts are offered */
 export function searchParts(parts: Part[], commodity: string, q: string, commodities: Pick<Commodity, 'code' | 'name'>[]): Part[] {
@@ -94,7 +94,7 @@ export function fromPart(p: Part, suppliers: Supplier[]): FormPart {
  *  their item master price. Neither extract names a vendor, and the idea's commodity is taken as the part's */
 export function fromErp(c: ErpCandidate, commodity: string): FormPart {
   return {
-    partCode: c.code, description: c.description, uom: c.uom, commodity, supplierCode: '', currentSupplier: 'Vendor not in the ERP extract',
+    partCode: c.code, description: c.description, uom: c.uom, commodity, supplierCode: '', currentSupplier: ERP_NO_VENDOR,
     autoBaseline: c.price, autoBaselineSource: c.priceSource, baselinePrice: c.price > 0 ? String(c.price) : '', baselineOverrideReason: '',
     newPrice: '', autoVolume: c.volume, annualVolume: c.volume > 0 ? String(c.volume) : '', volumeOverrideReason: '',
   }

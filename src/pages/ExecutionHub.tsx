@@ -11,7 +11,7 @@ import { ideaDept } from '../lib/workflow'
 import type { Idea } from '../lib/types'
 import { EXECUTION_INTRO, EXECUTION_RECORD, LEAKAGE_NOTE } from '../lib/scope'
 import { HEALTH_STYLE, committedInFy, healthOf, ideaAnnualised, ideaApprovedAnnualised, ideaCommitted, isHard } from '../lib/calc'
-import { daysBetween, fmtDate, fmtDateShort, fmtDateTime, fyMonths, inrShort, monthLabel, monthLong, sum, todayIso, ymOf } from '../lib/format'
+import { daysBetween, fmtDate, fmtDateShort, fmtDateTime, fyMonths, inrShort, monthLabel, monthLong, nowIso, sum, todayIso, ymOf } from '../lib/format'
 import { exportExcel } from '../lib/export'
 import {
   Badge, Button, Card, EmptyState, HealthBadge, Icon, InfoTip, KpiCard, PageHeader, ProgressBar, SavingsTypeBadge, Segmented, Skeleton, Stagger, Tooltip, UserChip, cn, useWarmup,
@@ -436,7 +436,7 @@ function Expanded({ idea, editable, onToggle, onNote }: { idea: Idea; editable: 
             <div key={k} className="rounded-lg border border-red-100 bg-red-50/50 px-2.5 py-1.5">
               <div className="flex items-center justify-between gap-2 text-[12px] num"><span><b>{fmtDate(s.oldDate)}</b> → <b>{fmtDate(s.newDate)}</b></span><span className="text-red-600 font-bold">+{daysBetween(s.oldDate, s.newDate)}d</span></div>
               <div className="text-[11.5px] text-ink-2">{s.reason}</div>
-              <div className="text-[10.5px] text-muted">{s.by}{s.at <= new Date().toISOString() ? ` · ${fmtDateTime(s.at)}` : ''}</div>
+              <div className="text-[10.5px] text-muted">{s.by}{s.at <= nowIso() ? ` · ${fmtDateTime(s.at)}` : ''}</div>
             </div>
           ))}
           {!ex.slippage.length && <div className="text-[12px] text-muted">On the original due date — no slippage logged.</div>}

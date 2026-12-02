@@ -2,7 +2,7 @@
 // · Monthly forecast: the forecast a year ÷ 12 × the month's season index (the AC season from the last-FY MRN pattern;
 //   indirect buying is flat). The locked target is the sum over the locked window, signed month by month.
 // · Claim rules: an MRN receipt counts for an idea only when the part is in the idea, the vendor is the approved
-//   supplier, the receipt is on or after the savings start and the price billed is below the baseline. Each receipt
+//   supplier (any vendor for a part from the ERP extract, which names none), the receipt is on or after the savings start and the price billed is below the baseline. Each receipt
 //   counts once: when two ideas cover the same part it goes to the idea whose PO it was received against (the PO PAP
 //   revised), else the idea whose approved price it was billed at, else the idea approved first. Everything else is
 //   kept with the reason it was not counted.
@@ -12,6 +12,7 @@ import { addMonthsYm, sum, ymOf } from './format'
 import { planVsActual } from './workflow'
 import { inLockWindow } from './workflow'
 import { STAGE } from './masters'
+import { ERP_NO_VENDOR } from './erp'
 
 /** AC season index by calendar month (Jan … Dec): peak Jan–May, monsoon low Jul–Sep; averages 1 over the year */
 export const SEASON_RAC = [1.15, 1.3, 1.4, 1.35, 1.2, 0.9, 0.7, 0.65, 0.7, 0.8, 0.85, 1.0]
@@ -74,7 +75,9 @@ export function claimMrn(lines: MrnLine[], ideas: Idea[]): MrnLine[] {
     const ok: { i: Idea; po: boolean; gap: number }[] = []
     for (const i of cands) {
       const p = i.parts.find((x) => x.partCode === l.partCode)!
-      const why: MrnReason | undefined = l.supplierCode !== approvedSupplierCode(i, p) ? 'Other supplier'
+      // a part from the ERP extract has no vendor on record: a receipt from any vendor counts
+      const vendorKnown = p.currentSupplier !== ERP_NO_VENDOR || (i.route === 'Supplier change' && !!i.proposedSupplier)
+      const why: MrnReason | undefined = vendorKnown && l.supplierCode !== approvedSupplierCode(i, p) ? 'Other supplier'
         : l.date < i.lock!.startDate ? 'Before the savings start'
           : l.price >= p.baselinePrice ? 'Old price billed' : undefined
       if (!why) ok.push({ i, po: !!l.poNo && l.poNo === ideaPoNo(i, p), gap: Math.abs(l.price - (p.approvedPrice ?? p.newPrice)) })

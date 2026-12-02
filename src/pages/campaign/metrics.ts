@@ -2,7 +2,7 @@
 import type { Commodity, Idea, OutreachBatch, OutreachKind, SupplierEmailTemplate, SupplierResponse } from '../../lib/types'
 import { commodityShort } from '../../store/useStore'
 import { OUTREACH_KINDS, ROUTE_STAGES, STAGE } from '../../lib/masters'
-import { addDays } from '../../lib/format'
+import { addDays, nowMs } from '../../lib/format'
 
 /** Theme colours for charts (match Tailwind brand / accent tokens) */
 export const C_SENT = 'var(--color-brand-600)' // brand-600
@@ -61,7 +61,7 @@ export type RecipientState = 'Replied' | 'Opened' | 'Delivered'
  * a supplier who replied has always opened the email.
  */
 export function batchFunnel(b: OutreachBatch, replies: SupplierResponse[]) {
-  const ageH = (Date.now() - new Date(b.sentAt).getTime()) / 36e5
+  const ageH = (nowMs() - new Date(b.sentAt).getTime()) / 36e5
   const openPct = ageH < 1 ? 0 : ageH < 24 ? 38 : 64
   const repliedBy = new Set(replies.map((r) => r.supplierCode))
   const perSupplier: Record<string, RecipientState> = {}

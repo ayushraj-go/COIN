@@ -114,6 +114,26 @@ Two ERP extracts ship with COIN, row for row, and are always there without a dat
 - To refresh: `python tools/erp/extract_erp_pdfs.py "<Item Master.pdf>" "<Consolidated MRN.pdf>" src/data/erp`
   (needs PyMuPDF; it checks every MRN row against its total and the month sums against the PDF's Grand Total row), then
   raise `ERP_DATA_VERSION` in `src/lib/erp.ts` so browsers take the new copy.
+- **ERP check** on every request page (all stages, every ID): each part's baseline price and annual volume against the
+  data. MRN item: the last MRN price and Apr–Sep quantity × 2; SAP material: the latest priced plant row (no volume in the
+  Item Master). Matches within 1 % on price and 10 % on volume; anything else shows how far off it is, with a link to
+  the row in ERP data.
+- A part taken from the extracts has no vendor (the PDFs name none), so it is marked "Vendor not in the ERP extract" and
+  its MRN counts from any vendor; on a supplier-change route only the proposed supplier counts.
+
+## COIN date (watch a new request run in minutes)
+
+A request approved today has its first MRN month only after that month ends. To see a new request go all the way to
+Finance in one sitting, the **Management** ID can move COIN's date forward: header → the date → pick a date or one of
+the requests in execution (latest approval first; one click sets three days after its timeline ends) → **Move to**.
+
+- The MRN of every month that has ended by then is read (COIN's demo MRN feed at the approved price), each request's
+  savings graph fills, requests whose locked timeline ended move to Finance verification by themselves, and every
+  action is dated on COIN's date. A note says which months were read and how many requests moved.
+- The amber pill in the header shows the moved date to every ID; every open tab follows it.
+- **Back to today** returns to the real clock and keeps what was read; **Reset demo data** starts over on the real date.
+- Walk-through: R&D captures a request from an MRN item → workshop → Management approves a 3-month window from today →
+  Execution Manager syncs PAP → Management moves the date past the window → Finance validates the MRN lines and verifies.
 
 ## Savings methodology (Section 4)
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import itemPack from '../data/erp/itemMaster.json'
 import mrnPack from '../data/erp/mrnFy26.json'
 import {
-  ERP_KEYS, ERP_DATA_VERSION, itemRows, itemStats, loadErp, mrnByCode, mrnRows, mrnStats, searchErp, seedErp, siteOf,
+  ERP_KEYS, ERP_DATA_VERSION, ERP_NO_VENDOR, erpCheck, itemRows, itemStats, loadErp, mrnByCode, mrnRows, mrnStats, searchErp, seedErp, siteOf,
   type ItemPack, type MrnPack,
 } from './erp'
 
@@ -130,8 +130,48 @@ describe('part picker search over the ERP data', () => {
     expect(res[1]).toMatchObject({ price: 0, note: expect.stringMatching(/^Item master has no price \(₹ 0\.01 or 0\.00 at \d+ plants?\)$/) })
     expect(searchErp('10000016', items, byCode)[0]).toMatchObject({ price: 6300, plant: '1801', note: expect.stringContaining('2 of 5 plants priced') })
   })
+  it('marks a part picked from the extract as having no vendor on record', () => {
+    expect(ERP_NO_VENDOR).toBe('Vendor not in the ERP extract')
+  })
   it('needs two characters and returns at most the limit', () => {
     expect(searchErp('a', items, byCode)).toEqual([])
     expect(searchErp('noise', items, byCode, 8)).toHaveLength(8)
+  })
+})
+
+describe('ERP check on a request: its parts against the real data', () => {
+  const items = itemRows(ITEMS)
+  const byCode = mrnByCode(mrnRows(MRN))
+  it('checks an MRN item against its last MRN price and its Apr–Sep quantity × 2', () => {
+    const c = erpCheck({ partCode: 'ACA20MI00401', baselinePrice: 17.5, annualVolume: 276424 }, items, byCode)
+    expect(c.found).toBe('MRN')
+    expect(c.mrn?.sites).toEqual(['DDN-V', 'DDN-VI', 'Jhajjar-II', 'Sri City P-2'])
+    expect(c.mrn?.rows).toHaveLength(13)
+    expect(c.baseline).toMatchObject({ erp: 17.5, status: 'match', basis: 'Last MRN price' })
+    expect(c.volume).toMatchObject({ erp: 276424, status: 'match', basis: "MRN Apr–Sep qty × 2" })
+  })
+  it('flags a baseline or a volume that differs from the data, with the gap', () => {
+    const c = erpCheck({ partCode: 'ACA20MI00401', baselinePrice: 20, annualVolume: 400000 }, items, byCode)
+    expect(c.baseline.status).toBe('differs')
+    expect(c.baseline.diffPct).toBeCloseTo(14.29, 1)
+    expect(c.volume.status).toBe('differs')
+    expect(c.volume.diffPct).toBeCloseTo(44.7, 0)
+    // within 1 % on price and 10 % on volume still matches
+    const near = erpCheck({ partCode: 'ACA20MI00401', baselinePrice: 17.6, annualVolume: 300000 }, items, byCode)
+    expect([near.baseline.status, near.volume.status]).toEqual(['match', 'match'])
+  })
+  it('checks a SAP material against its latest priced plant; there is no MRN volume to compare', () => {
+    const c = erpCheck({ partCode: '10000016', baselinePrice: 6300, annualVolume: 100 }, items, byCode)
+    expect(c.found).toBe('Item master')
+    expect(c.sap?.rows).toHaveLength(5)
+    expect(c.baseline).toMatchObject({ erp: 6300, status: 'match', basis: 'SAP price · plant 1801' })
+    expect(c.volume.status).toBe('no data')
+    // a material with only 0.01 / 0.00 rows has no price to check against
+    expect(erpCheck({ partCode: '10000271', baselinePrice: 50, annualVolume: 1 }, items, byCode).baseline.status).toBe('no data')
+  })
+  it('says when a part is in neither extract', () => {
+    const c = erpCheck({ partCode: 'FAC-CANTEEN-01', baselinePrice: 110, annualVolume: 240000 }, items, byCode)
+    expect(c.found).toBeNull()
+    expect([c.baseline.status, c.volume.status]).toEqual(['no data', 'no data'])
   })
 })

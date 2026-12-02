@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import type { Idea, IdeaPart, MrnLine } from './types'
 import { SEASON_RAC, approvedSupplierCode, claimMrn, ideaPoNo, ledgerForMonth, lockPlan, monthlyForecast, parseMrnCsv, seasonProfile, windowTarget } from './mrn'
 import { planVsActual } from './workflow'
+import { ERP_NO_VENDOR } from './erp'
 
 // ₹ 1 a unit on 1,20,000 a year = ₹ 1.2 L a year; locked Jul 2026 – Dec 2026 (6 months)
 const part: IdeaPart = { partCode: 'P-1', description: 'Bracket', uom: 'Nos', currentSupplier: 'V1 · Old Metals', baselinePrice: 10, baselineSource: 'LBP', newPrice: 9, approvedPrice: 9, annualVolume: 120000, volumeSource: 'MRN FY26' }
@@ -60,6 +61,12 @@ describe('claim rules — a receipt counts only when the MRN shows the saving', 
     expect(by.other.reason).toBe('Other supplier')
     expect(by.old.reason).toBe('Old price billed')
     expect(by.early.reason).toBe('Before the savings start')
+  })
+  it('a part picked from the ERP extract has no vendor on record: a receipt from any vendor counts, the other rules still apply', () => {
+    const erpPart: IdeaPart = { ...part, currentSupplier: ERP_NO_VENDOR }
+    const out = claimMrn([line({ id: 'any', supplierCode: 'V77' }), line({ id: 'old', supplierCode: 'V77', price: 10 })], [mk({ parts: [erpPart] })])
+    expect(out[0]).toMatchObject({ status: 'Claimed', ideaId: 'I-1' })
+    expect(out[1].reason).toBe('Old price billed')
   })
   it('a receipt is counted once — the idea approved first takes it', () => {
     const later = mk({ id: 'I-2', approvedAt: '2026-08-01T10:00:00Z' })

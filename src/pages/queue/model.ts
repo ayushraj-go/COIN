@@ -5,6 +5,7 @@ import type { Idea, SlaRule, User } from '../../lib/types'
 import { SLA_RULES_DEFAULT, STAGE } from '../../lib/masters'
 import { stageAssignee, workshopSteps, type WorkshopStep } from '../../lib/workflow'
 import { healthOf, ideaAnnualised, slaStatus } from '../../lib/calc'
+import { nowMs } from '../../lib/format'
 
 export type QueueAction = 'workshop' | 'approve' | 'execute' | 'verify'
 export type QueueSla = 'ok' | 'due' | 'breach'
@@ -30,7 +31,7 @@ export function pendingAction(i: Idea): QueueAction | null {
 const RANK: Record<QueueSla, number> = { breach: 0, due: 1, ok: 2 }
 
 /** mine = assigned to me; all = mine, or every open item for the Management ID */
-export function queueFor(me: User, ideas: Idea[], users: User[], now = Date.now(), rules: SlaRule[] = SLA_RULES_DEFAULT): { mine: QueueRow[]; all: QueueRow[] } {
+export function queueFor(me: User, ideas: Idea[], users: User[], now = nowMs(), rules: SlaRule[] = SLA_RULES_DEFAULT): { mine: QueueRow[]; all: QueueRow[] } {
   const override = me.roles.includes('head') || me.roles.includes('admin')
   const rows: QueueRow[] = []
   for (const idea of ideas) {

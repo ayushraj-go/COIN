@@ -39,9 +39,32 @@ export const parse = (s: string) => {
   if (s.length === 10) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
   return new Date(s)
 }
-export const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }
+// ─── COIN's date ──────────────────────────────────────────────────────────────
+// Management can move the demo's clock forward (header → COIN date) to watch a request run its months: the MRN reads, the
+// locked timelines and every timestamp follow it. Kept in localStorage so every tab shares it; null = the real clock.
+export const DEMO_DATE_KEY = 'coin-demo-date'
+const isIsoDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parse(s).getTime())
+let demoDate: string | null = (() => { try { const v = localStorage.getItem(DEMO_DATE_KEY); return isIsoDate(v) ? v : null } catch { return null } })()
+/** the demo date, or null when COIN runs on the real clock */
+export const demoDateIso = () => demoDate
+/** Moves COIN's date (a YYYY-MM-DD) or, with null, returns it to the real clock. A malformed date is ignored as null */
+export function setDemoDate(d: string | null) {
+  const before = demoDate
+  demoDate = isIsoDate(d) ? d : null
+  try { if (demoDate) localStorage.setItem(DEMO_DATE_KEY, demoDate); else localStorage.removeItem(DEMO_DATE_KEY) } catch { /* no storage: this tab only */ }
+  // the header listens for this and reloads the tab, so every page recomputes on the new date
+  if (before !== demoDate) try { window.dispatchEvent(new CustomEvent('coin-date', { detail: demoDate })) } catch { /* not in a browser */ }
+}
+/** another tab moved the date: take it over */
+export function adoptDemoDate(v: string | null) { demoDate = isIsoDate(v) ? v : null }
+const realMidnight = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() }
+/** COIN's clock in ms: the demo date at the current time of day, else the real clock */
+export const nowMs = () => (demoDate ? Date.now() + (parse(demoDate).getTime() - realMidnight()) : Date.now())
+export const today = () => { const d = new Date(nowMs()); d.setHours(0, 0, 0, 0); return d }
 export const todayIso = () => iso(today())
-export const nowIso = () => new Date().toISOString()
+export const nowIso = () => new Date(nowMs()).toISOString()
+/** the real date, whatever COIN's date says */
+export const realTodayIso = () => iso(new Date())
 
 export function fmtDate(s?: string) {
   if (!s) return '—'

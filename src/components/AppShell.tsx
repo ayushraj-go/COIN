@@ -1,4 +1,5 @@
 import { PageErrorBoundary } from './ErrorBoundary'
+import { CoinDate } from './CoinDate'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
@@ -386,17 +387,15 @@ export default function AppShell() {
     <div className="h-full flex overflow-hidden">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="relative h-14 shrink-0 backdrop-blur-md flex items-center gap-3 px-3 md:px-6 z-10 border-b border-line" style={{ background: 'color-mix(in srgb, #ffffff 88%, transparent)' }}>
+        <header className="relative h-14 shrink-0 backdrop-blur-md flex items-center gap-2 sm:gap-3 px-3 md:px-6 z-10 border-b border-line" style={{ background: 'color-mix(in srgb, #ffffff 88%, transparent)' }}>
           <MobileNav />
-          <button onClick={() => setSearchOpen(true)} className="group flex items-center gap-2 h-9 w-full max-w-[380px] px-3 rounded-lg bg-white border border-line hover:border-[var(--color-gray-300)] text-[var(--color-slate-400)] text-[13px] transition-colors">
-            <Icon name="Search" size={15} />
+          <button onClick={() => setSearchOpen(true)} className="group flex items-center gap-2 h-9 w-full min-w-0 max-w-[380px] px-3 rounded-lg bg-white border border-line hover:border-[var(--color-gray-300)] text-[var(--color-slate-400)] text-[13px] transition-colors">
+            <Icon name="Search" size={15} className="shrink-0" />
             <span className="flex-1 text-left truncate">Search ideas, parts, suppliers, campaigns…</span>
             <kbd className="hidden sm:inline text-[10px] font-medium text-muted bg-[var(--color-gray-50)] border border-line rounded px-1.5 py-px">Ctrl K</kbd>
           </button>
           <div className="flex-1" />
-          <div className="hidden xl:flex items-center gap-1.5 text-[12px] font-medium text-ink-2">
-            <Icon name="CalendarRange" size={14} className="text-[var(--color-slate-400)]" />FY27 · Q3 (Oct–Dec)
-          </div>
+          <CoinDate />
           <span className="hidden xl:block h-4 w-px bg-line" />
           <div className="hidden lg:flex items-center gap-1.5 text-[12px] font-medium text-ink-2 mr-2">
             <span className="relative flex h-2 w-2"><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>ERP · PAP · NPD synced

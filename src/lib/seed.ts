@@ -21,9 +21,12 @@ const pick = <T,>(arr: T[]) => arr[Math.floor(rnd() * arr.length)]
 const chance = (p: number) => rnd() < p
 
 const FY = 'FY27'
-// The demo "today" follows the real date (never before 1 Oct 2026); MRN realisation is posted up to last month
-const TODAY = iso(today()) < '2026-10-01' ? '2026-10-01' : iso(today())
-const LAST_REALISED = addMonthsYm(ymOf(TODAY), -1) < '2026-08' ? '2026-08' : addMonthsYm(ymOf(TODAY), -1)
+// The demo "today" follows COIN's date (never before 1 Oct 2026); MRN realisation is posted up to last month.
+// Read again on every build, so a reset made under a moved COIN date gets a seed for that date
+const seedToday = () => (iso(today()) < '2026-10-01' ? '2026-10-01' : iso(today()))
+const lastRealised = (t: string) => (addMonthsYm(ymOf(t), -1) < '2026-08' ? '2026-08' : addMonthsYm(ymOf(t), -1))
+let TODAY = seedToday()
+let LAST_REALISED = lastRealised(TODAY)
 
 const LEVER_PCT: Record<string, [number, number]> = {
   L01: [1.5, 4], L02: [0.4, 0.9], L03: [1, 2.5], L04: [2, 5], L05: [4, 9], L06: [8, 16], L07: [3, 7], L08: [2, 4],
@@ -841,6 +844,8 @@ export function buildSeed() {
   // restart the random sequence and ID counters so "Reset demo data" restores exactly the same dataset and IDs
   rnd = mulberry32(20261001)
   for (const k of Object.keys(seqByCommodity)) delete seqByCommodity[k]
+  TODAY = seedToday()
+  LAST_REALISED = lastRealised(TODAY)
   const ideas = seedIdeas()
   signedPlans(ideas)
   const { mrn, ledger, reads } = seedMrn(ideas)
