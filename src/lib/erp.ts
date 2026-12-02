@@ -264,3 +264,42 @@ export function searchErp(q: string, items: ItemRow[], mrn: Map<string, MrnItem>
   }
   return out
 }
+
+/** Neither extract names a vendor: a part picked from it carries this as its supplier, and its MRN counts from any vendor */
+export const ERP_NO_VENDOR = 'Vendor not in the ERP extract'
+
+// ─── ERP check on a request ───────────────────────────────────────────────────
+export type CheckStatus = 'match' | 'differs' | 'no data'
+export interface CheckLine { value: number; erp?: number; basis?: string; plant?: string; diffPct?: number; status: CheckStatus }
+export interface ErpCheck {
+  partCode: string
+  /** which extract holds the part code: MRN first (it carries a volume), then the SAP item master */
+  found: 'MRN' | 'Item master' | null
+  mrn?: MrnItem
+  sap?: { rows: ItemRow[]; priced: ItemRow[] }
+  baseline: CheckLine
+  volume: CheckLine
+}
+/** a baseline within 1 % of the data matches; a volume within 10 % (the MRN volume is six months doubled) */
+export const CHECK_TOLERANCE = { price: 1, volume: 10 } as const
+
+function line(value: number, erp: number | undefined, tolPct: number, basis: string, plant?: string): CheckLine {
+  if (erp == null || !(erp > 0)) return { value, status: 'no data' }
+  const diffPct = ((value - erp) / erp) * 100
+  return { value, erp, basis, plant, diffPct, status: Math.abs(diffPct) <= tolPct + 1e-9 ? 'match' : 'differs' }
+}
+
+/** One part of a request against the real data: its last MRN price and Apr–Sep volume × 2, or its SAP price at the latest
+ *  priced plant. Anyone looking at the request at any stage sees whether its baseline and volume hold up */
+export function erpCheck(part: { partCode: string; baselinePrice: number; annualVolume: number }, items: ItemRow[], mrn: Map<string, MrnItem>): ErpCheck {
+  const m = mrn.get(part.partCode)
+  const rows = items.filter((r) => r.material === part.partCode)
+  const sap = rows.length ? { rows, priced: rows.filter((r) => !isPlaceholderPrice(r.price)) } : undefined
+  const latest = sap?.priced.reduce<ItemRow | null>((a, r) => (!a || r.lastChange > a.lastChange ? r : a), null) ?? null
+  const found = m ? 'MRN' : sap ? 'Item master' : null
+  const baseline = m ? line(part.baselinePrice, m.lastPrice, CHECK_TOLERANCE.price, 'Last MRN price')
+    : latest ? line(part.baselinePrice, latest.price, CHECK_TOLERANCE.price, `SAP price · plant ${latest.plant}`, latest.plant)
+      : { value: part.baselinePrice, status: 'no data' as const }
+  const volume = m ? line(part.annualVolume, Math.round(m.qty * 2), CHECK_TOLERANCE.volume, 'MRN Apr–Sep qty × 2') : { value: part.annualVolume, status: 'no data' as const }
+  return { partCode: part.partCode, found, mrn: m, sap, baseline, volume }
+}

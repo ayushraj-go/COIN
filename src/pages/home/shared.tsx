@@ -6,7 +6,7 @@ import { useStore, useMe } from '../../store/useStore'
 import type { Bucket, Filters, Idea, SlaRule } from '../../lib/types'
 import { TRACKER_STAGES } from '../../lib/masters'
 import { BUCKET_STYLE, bucketFor, ideaAnnualised } from '../../lib/calc'
-import { fmtDate, fyOf, inrShort, quarterOf, QUARTER_MONTHS, sum, todayIso, workingDaysBetween } from '../../lib/format'
+import { fmtDate, fyOf, inrShort, quarterOf, QUARTER_MONTHS, sum, today, todayIso, workingDaysBetween } from '../../lib/format'
 import { ROLE_LABEL, primaryRole } from '../../lib/nav'
 import { greetName } from './headline'
 import { Button, Icon, LeverChip, Modal, Skeleton, StageBadge, cn } from '../../components/ui'
@@ -93,7 +93,7 @@ export const greeting = () => {
 export function todayLine() {
   const t = todayIso()
   const q = quarterOf(t)
-  return `${WEEKDAYS[new Date().getDay()]}, ${fmtDate(t)} · ${fyOf(t)} ${q} (${QUARTER_MONTHS[q]})`
+  return `${WEEKDAYS[today().getDay()]}, ${fmtDate(t)} · ${fyOf(t)} ${q} (${QUARTER_MONTHS[q]})`
 }
 /** Light page header: greeting + context line on the left, view pills / actions on the right. No coloured band. */
 export function HomeHeader({ title, subtitle, actions, badge }: { title?: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; badge?: React.ReactNode }) {

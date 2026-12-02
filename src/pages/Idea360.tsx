@@ -11,6 +11,7 @@ import { ActionBar } from './idea/ActionBar'
 import { CurrentStageSla, StageTracker } from './idea/StageTracker'
 import { ValueCard } from './idea/ValueCard'
 import { PartsTable } from './idea/PartsTable'
+import { ErpCheckCard } from './idea/ErpCheck'
 import { DetailsCard, ExecutionSummary, IdeaMetaChips, KeyFacts, LinkedRequests } from './idea/Panels'
 import { StagePanels } from './idea/StagePanels'
 import { SavingsTrackCard } from './idea/SavingsTrack'
@@ -173,6 +174,7 @@ export default function Idea360() {
       {idea.lock && idea.execution && <SavingsTrackCard idea={idea} />}
 
       <PartsTable idea={idea} />
+      <ErpCheckCard idea={idea} />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
         <div className="xl:col-span-8 space-y-3 min-w-0">
