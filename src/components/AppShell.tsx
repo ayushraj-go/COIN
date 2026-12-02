@@ -6,7 +6,9 @@ import confetti from 'canvas-confetti'
 import { useStore, useMe } from '../store/useStore'
 import { navForSpace, spaceForPath, ROLE_LABEL, primaryRole } from '../lib/nav'
 import { Avatar, Icon, IconButton, cn, Badge } from './ui'
-import { timeAgo, inrShort } from '../lib/format'
+import { timeAgo, inrShort, inrPrice } from '../lib/format'
+import { searchErp } from '../lib/erp'
+import { useErp } from '../lib/erpStore'
 import { ideaAnnualised } from '../lib/calc'
 import { useVisibleIdeas } from '../lib/hooks'
 import IdeaDrawer from '../pages/IdeaDrawer'
@@ -190,6 +192,7 @@ function CommandPalette() {
     return () => window.removeEventListener('keydown', h)
   }, [setOpen])
   useEffect(() => { if (open) { setQ(''); setIdx(0); setTimeout(() => inputRef.current?.focus(), 30) } }, [open])
+  const erp = useErp()
   const results = useMemo(() => {
     const k = q.trim().toLowerCase()
     const pages = navForSpace(me, space).map((n) => ({ type: 'Page', icon: n.icon, title: n.label, sub: n.module ? `Module ${n.module}` : 'Navigate', go: () => nav(n.path) }))
@@ -201,8 +204,10 @@ function CommandPalette() {
       ...parts.filter((p) => m(p.code) || m(p.description)).slice(0, 5).map((p) => ({ type: 'Part', icon: 'Box', title: `${p.code} · ${p.description}`, sub: `${p.commodity} · LBP ₹ ${p.lbp ?? p.poPrice} / ${p.uom} · MRN FY26 ${p.lastFyMrnQty.toLocaleString('en-IN')}`, go: () => nav(`/ideas?q=${p.code}`) })),
       ...suppliers.filter((s) => m(s.code) || m(s.name)).slice(0, 5).map((s) => ({ type: 'Supplier', icon: 'Factory', title: `${s.name}`, sub: `${s.code} · ${s.city} · ${s.commodities.join(', ')}`, go: () => nav(`/ideas?q=${s.code}`) })),
       ...campaigns.filter((c) => m(c.name) || m(c.id)).slice(0, 5).map((c) => ({ type: 'Campaign', icon: 'Megaphone', title: c.name, sub: `${c.id} · ${c.type} · ${c.status}`, go: () => nav(`/campaigns/${c.id}`) })),
+      // ERP data: SAP materials and MRN item codes open on the ERP data page, searched for that code
+      ...(erp ? searchErp(k, erp.items, erp.mrnIndex, 5).map((c) => ({ type: c.source === 'MRN' ? "MRN FY'26" : 'SAP item', icon: c.source === 'MRN' ? 'Truck' : 'Package', title: `${c.code} · ${c.description}`, sub: `${c.price > 0 ? inrPrice(c.price) : 'No price'} / ${c.uom} · ${c.note}`, go: () => nav(`/erp?tab=${c.source === 'MRN' ? 'mrn' : 'items'}&q=${encodeURIComponent(c.code)}`) })) : []),
     ]
-  }, [q, ideas, parts, suppliers, campaigns, me, space, nav, openIdea])
+  }, [q, ideas, parts, suppliers, campaigns, me, space, nav, openIdea, erp])
   const run = (r: (typeof results)[number]) => { setOpen(false); r.go() }
   return (
     <AnimatePresence>

@@ -319,6 +319,7 @@ export function withUndo(id: string, fn: () => void, message: string, opts: { fi
 export const BASELINE_TAG: Record<IdeaPart['baselineSource'], { label: string; color: string }> = {
   LBP: { label: 'from LBP', color: 'var(--color-sky-600)' },
   'PO price': { label: 'PO price', color: 'var(--color-indigo-600)' },
+  'Item master': { label: 'Item master', color: 'var(--color-teal-600)' },
   Quoted: { label: 'Quoted', color: 'var(--color-violet-600)' },
   Override: { label: 'Override', color: 'var(--color-orange-400)' },
 }

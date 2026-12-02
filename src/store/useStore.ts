@@ -10,6 +10,7 @@ import {
 } from '../lib/masters'
 import { buildSeed } from '../lib/seed'
 import { mergePersisted, persistedPart, readSession, writeSession } from './session'
+import { makeSafeStorage } from './safeStorage'
 import { claimMrn, ledgerForMonth, liveForMrn, lockPlan, seasonProfile, simulateMrnMonth, windowTarget } from '../lib/mrn'
 import { addMonthsIso, evalDeptOf, inLockWindow, ladderOf, lockTarget, milestoneSchedule, needsEvaluation, needsSupplierCheck, sendBackTargets, signInId, stageAssignee, SUPPLIER_LINK_PLACEHOLDER, workshopGaps, type SendBackTo } from '../lib/workflow'
 import { addDays, fyEnd, monthLong, nowIso, todayIso, uid, addMonthsYm, fyOf, inrShort, ymOf } from '../lib/format'
@@ -207,26 +208,8 @@ function freshData() {
   }
 }
 
-/** localStorage that never throws: on quota errors it drops the e-mail / notification logs (demo-only history) and retries */
-const safeStorage: Storage = {
-  get length() { try { return localStorage.length } catch { return 0 } },
-  key: (i) => { try { return localStorage.key(i) } catch { return null } },
-  clear: () => { try { localStorage.clear() } catch { /* ignore */ } },
-  getItem: (k) => { try { return localStorage.getItem(k) } catch { return null } },
-  removeItem: (k) => { try { localStorage.removeItem(k) } catch { /* ignore */ } },
-  setItem: (k, v) => {
-    try { localStorage.setItem(k, v) } catch {
-      try {
-        const o = JSON.parse(v)
-        if (o?.state) { o.state.emails = (o.state.emails ?? []).slice(0, 50); o.state.notifications = (o.state.notifications ?? []).slice(0, 50) }
-        localStorage.setItem(k, JSON.stringify(o))
-      } catch {
-        // storage full or blocked: keep working in memory, and tell the user their changes are not being kept
-        try { window.dispatchEvent(new Event('coin-storage-full')) } catch { /* no window */ }
-      }
-    }
-  },
-}
+/** localStorage that never throws: on quota errors the ERP copy gives way first, then the e-mail / notification logs are trimmed */
+const safeStorage: Storage = makeSafeStorage(() => localStorage)
 /** this tab's own storage (sign-in per tab); absent outside a browser */
 const tabStorage = (() => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage } catch { return null } })()
 const sharedStorage = (() => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } })()

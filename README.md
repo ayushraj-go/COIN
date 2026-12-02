@@ -84,11 +84,36 @@ Both dashboards show internal ideas (by commodity, department, individual) again
 | M8 | Execution Hub (TRACE) — Execution started → Verification | CO | `/execution` |
 | M9 | Savings proof (PROOF) — part-wise plan vs actual from MRN | CO | `/proof` |
 | — | NPD development master (read-only, synced from VMS) | both | `/npd` |
+| — | ERP data — SAP Item Master and Consolidated MRN FY'26 (read-only) | every ID | `/erp` |
 | M10 | MIS — reports & KPIs scoped to the workspace | both | `/reports` |
 | M12 | Admin & Masters | IN | `/admin` |
 | — | Scope & Methodology | both | `/scope` |
 
 COIN has no savings targets.
+
+## ERP data (SAP Item Master, Consolidated MRN FY'26)
+
+Two ERP extracts ship with COIN, row for row, and are always there without a database:
+
+| Extract | Source file | What it holds |
+|---|---|---|
+| Item Master (SAP) | `25. Item Master 21st Oct 26.pdf`, 100 pages | 5,099 material × plant rows, 2,574 materials, 14 plants, 40 material groups; type ROH; price per row (2,033 rows carry the ₹ 0.01 placeholder) |
+| Consolidated MRN FY'26 | `Consolidated MRN FY'26.pdf`, 8 pages | 454 rows (business unit × item code × unit price), 158 item codes, 14 business units, Apr–Sep amounts; Grand Total ₹ 7,76,03,171.59 |
+
+- The packs live in `src/data/erp/*.json`. On every open the app copies them into this browser's `localStorage` as
+  `coin-erp-item-master` and `coin-erp-mrn-fy26`, and writes them again when a copy is missing, old or broken. They sit
+  apart from the demo store, so **Reset demo data** keeps them. If the browser runs out of room they give way first and
+  are read from the bundle for that session.
+- **ERP data** (`/erp`, pinned in the sidebar for every ID) shows both extracts with every column of the PDFs, filters,
+  per-plant prices, the MRN month chart and business-unit split, and Excel export. Admin & Masters → ERP data summarises them.
+- **Capture My Idea → part picker** offers SAP materials and MRN item codes after two characters. An MRN item fills the
+  last MRN price as LBP and Apr–Sep quantity × 2 as annual volume; an SAP material fills the latest priced plant row
+  (a ₹ 0.01 placeholder leaves the price for the user). Not offered on supplier-scoped ideas.
+- Ctrl+K search finds item codes in both, and the Execution Hub MRN feed links to the register.
+- Neither PDF names vendors: the MRN pivot is filtered on Vendor Name = "(Multiple Items)".
+- To refresh: `python tools/erp/extract_erp_pdfs.py "<Item Master.pdf>" "<Consolidated MRN.pdf>" src/data/erp`
+  (needs PyMuPDF; it checks every MRN row against its total and the month sums against the PDF's Grand Total row), then
+  raise `ERP_DATA_VERSION` in `src/lib/erp.ts` so browsers take the new copy.
 
 ## Savings methodology (Section 4)
 

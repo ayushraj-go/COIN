@@ -14,6 +14,7 @@ import Reports from './pages/Reports'
 import Admin from './pages/Admin'
 import Scope from './pages/Scope'
 import Npd from './pages/Npd'
+import ErpData from './pages/ErpData'
 import SupplierCheck from './pages/SupplierCheck'
 import SupplierForm from './pages/SupplierForm'
 import SupplierPortal from './pages/SupplierPortal'
@@ -54,6 +55,7 @@ export default function App() {
           <Route path="/admin" element={<Admin />} />
           <Route path="/scope" element={<Scope />} />
           <Route path="/npd" element={<Npd />} />
+          <Route path="/erp" element={<ErpData />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

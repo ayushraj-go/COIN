@@ -7,6 +7,8 @@ import { Badge, Icon, SourceTag, Tooltip, cn } from '../../components/ui'
 import { useStore } from '../../store/useStore'
 import { inrPrice, num, nowIso, uid } from '../../lib/format'
 import { nextFreePart, searchParts } from './form'
+import { searchErp, type ErpCandidate } from '../../lib/erp'
+import { useErp } from '../../lib/erpStore'
 
 const GROUP_ORDER: LeverGroup[] = ['Commercial', 'Supply base', 'Engineering', 'Logistics & packing', 'Operational']
 const ROUTE_COLOR: Record<RouteKey, string> = { Commercial: 'var(--color-violet-600)', 'Supplier change': 'var(--color-teal-600)', Technical: 'var(--color-indigo-600)', Internal: 'var(--color-pink-600)', 'To be confirmed': 'var(--color-slate-500)' }
@@ -107,7 +109,8 @@ export function RouteStrip({ route, compact }: { route: RouteKey; compact?: bool
 }
 
 /** Field 15 — ERP part master, searchable by code, description, commodity. One part at a time: a pick closes the list and leaves the cursor in the box for the next */
-export function PartSearch({ parts, commodity, selected, onPick, restrictNote }: { parts: Part[]; commodity: string; selected: string[]; onPick: (p: Part) => void; restrictNote?: string }) {
+/** `erp`: also offer the SAP item master and the MRN FY'26 item codes (lib/erp.ts) below the part master, once two characters are typed */
+export function PartSearch({ parts, commodity, selected, onPick, restrictNote, erp }: { parts: Part[]; commodity: string; selected: string[]; onPick: (p: Part) => void; restrictNote?: string; erp?: { onPick: (c: ErpCandidate) => void } }) {
   const commodities = useStore((s) => s.commodities)
   const suppliers = useStore((s) => s.suppliers)
   const [q, setQ] = useState('')
@@ -117,8 +120,12 @@ export function PartSearch({ parts, commodity, selected, onPick, restrictNote }:
   const list = useRef<HTMLDivElement>(null)
   const listId = useId()
   const results = useMemo(() => searchParts(parts, commodity, q, commodities), [q, parts, commodity, commodities])
-  const held = results.findIndex((p) => p.code === activeCode && !selected.includes(p.code))
-  const idx = held >= 0 ? held : nextFreePart(results, selected, -1, 1)
+  const erpData = useErp()
+  const erpRows = useMemo(() => (erp && erpData ? searchErp(q, erpData.items, erpData.mrnIndex, 6).filter((c) => !results.some((p) => p.code === c.code)) : []), [erp, erpData, q, results])
+  // one list for the keyboard: part master rows, then the ERP rows
+  const nav = useMemo(() => [...results.map((p) => ({ code: p.code })), ...erpRows.map((c) => ({ code: c.code }))], [results, erpRows])
+  const held = nav.findIndex((p) => p.code === activeCode && !selected.includes(p.code))
+  const idx = held >= 0 ? held : nextFreePart(nav, selected, -1, 1)
   /** Scrolls the list, never the page, until the row shows */
   const reveal = (i: number) => {
     const el = list.current, row = el?.querySelectorAll('button')[i]
@@ -128,24 +135,26 @@ export function PartSearch({ parts, commodity, selected, onPick, restrictNote }:
   }
   useEffect(() => { if (open) reveal(idx) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (p: Part) => { if (selected.includes(p.code)) return; onPick(p); setQ(''); setActiveCode(''); setOpen(false) }
+  const pickErp = (c: ErpCandidate) => { if (selected.includes(c.code) || !erp) return; erp.onPick(c); setQ(''); setActiveCode(''); setOpen(false) }
+  const pickAt = (i: number) => { if (i < results.length) { if (results[i]) pick(results[i]) } else if (erpRows[i - results.length]) pickErp(erpRows[i - results.length]) }
   const move = (step: 1 | -1) => {
     if (!open) return setOpen(true)
-    const next = nextFreePart(results, selected, idx, step)
-    setActiveCode(results[next]?.code ?? '')
+    const next = nextFreePart(nav, selected, idx, step)
+    setActiveCode(nav[next]?.code ?? '')
     reveal(next)
   }
   return (
     <div className="relative">
       <div className="relative">
         <Icon name="ScanSearch" size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input ref={box} role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={open && results[idx] ? `${listId}-${idx}` : undefined}
+        <input ref={box} role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={open && nav[idx] ? `${listId}-${idx}` : undefined}
           value={q} onClick={() => setOpen(true)} onBlur={() => setOpen(false)} onChange={(e) => { setQ(e.target.value); setActiveCode(''); setOpen(true) }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1) }
-            if (e.key === 'Enter' && open && results[idx]) { e.preventDefault(); pick(results[idx]) }
+            if (e.key === 'Enter' && open && nav[idx]) { e.preventDefault(); pickAt(idx) }
             if (e.key === 'Escape') setOpen(false)
           }}
-          placeholder={selected.length ? 'Search ERP part master to add another part…' : 'Search ERP part master by code, description or commodity…'} className="input !pl-9 !pr-10 sm:!pr-32" />
+          placeholder={selected.length ? (erp ? 'Add another part: part code, SAP material or MRN item code…' : 'Search ERP part master to add another part…') : erp ? 'Search by part code, SAP material, MRN item code or description…' : 'Search ERP part master by code, description or commodity…'} className="input !pl-9 !pr-10 sm:!pr-32" />
         <span className="hidden sm:inline absolute right-9 top-1/2 -translate-y-1/2 text-[10.5px] font-semibold text-muted pointer-events-none">ERP part master</span>
         <button type="button" tabIndex={-1} aria-label={open ? 'Hide parts' : 'Show parts'} onMouseDown={(e) => e.preventDefault()} onClick={() => { box.current?.focus(); setOpen((v) => !v) }} className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7 grid place-items-center rounded-md text-muted hover:text-ink">
           <Icon name="ChevronDown" size={15} className={cn('transition-transform duration-150', open && 'rotate-180')} />
@@ -176,7 +185,31 @@ export function PartSearch({ parts, commodity, selected, onPick, restrictNote }:
                   </button>
                 )
               })}
-              {!results.length && <div className="px-3 py-6 text-center text-[12.5px] text-muted">{q.trim() ? `No part in the ERP part master matches “${q}”` : 'The ERP part master has no parts for this selection'}</div>}
+              {!results.length && <div className={cn('px-3 text-center text-[12.5px] text-muted', erpRows.length ? 'py-2' : 'py-6')}>{q.trim() ? `No part in the ERP part master matches “${q}”` : 'The ERP part master has no parts for this selection'}</div>}
+              {erpRows.length > 0 && (
+                <>
+                  <div className="px-3 pt-2 pb-1 mt-1 border-t border-line text-[10.5px] font-bold uppercase tracking-[.08em] text-muted flex items-center gap-1.5"><Icon name="Database" size={12} />SAP item master &amp; MRN FY'26</div>
+                  {erpRows.map((c, j) => {
+                    const i = results.length + j
+                    const taken = selected.includes(c.code)
+                    return (
+                      <button key={`erp-${c.code}`} id={`${listId}-${i}`} type="button" role="option" tabIndex={-1} aria-selected={i === idx} aria-disabled={taken} onMouseMove={() => { if (!taken && i !== idx) setActiveCode(c.code) }} onClick={() => pickErp(c)} className={cn('w-full flex items-center gap-3 px-3 py-2 text-left', i === idx && !taken && 'bg-brand-50/60', taken && 'opacity-50 cursor-default')}>
+                        <span className="h-8 w-8 rounded-lg bg-[var(--color-gray-900)] text-white grid place-items-center shrink-0"><Icon name={c.source === 'MRN' ? 'Truck' : 'Package'} size={15} /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-2"><span className="font-mono text-[12px] font-semibold text-ink">{c.code}</span><span className="text-[10.5px] font-bold px-1.5 rounded bg-slate-100 text-slate-600">{c.source === 'MRN' ? "MRN FY'26" : `SAP · plant ${c.plant}`}</span></span>
+                          <span className="block text-[12.5px] text-ink-2 truncate">{c.description}</span>
+                          <span className="block text-[11px] text-muted truncate">{c.note}</span>
+                        </span>
+                        <span className="text-right shrink-0 hidden sm:block">
+                          <span className="block text-[12px] font-semibold num">{c.price > 0 ? inrPrice(c.price) : '—'} <span className="text-muted font-normal">/ {c.uom}</span></span>
+                          <span className="block text-[10.5px] text-muted">{c.source === 'MRN' ? `LBP · MRN ${num(c.volume)} / yr` : 'Item master price'}</span>
+                        </span>
+                        {taken && <Icon name="Check" size={14} className="text-emerald-600 shrink-0" />}
+                      </button>
+                    )
+                  })}
+                </>
+              )}
             </div>
           </motion.div>
         )}

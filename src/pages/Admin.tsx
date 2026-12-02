@@ -8,6 +8,7 @@ import { MODULES } from '../lib/scope'
 import { AdminRO } from './admin/common'
 import { CategoryAdmin, CommodityAdmin, LeverAdmin, RouteAdmin, DepartmentAdmin, PlantAdmin, UserAdmin, VendorAdmin, PartAdmin } from './admin/masters'
 import { ApprovalAdmin, DropReasonsAdmin, SlaAdmin, TemplatesAdmin, CalendarAdmin, SettingsAdmin, AuditAdmin, DataAdmin } from './admin/rules'
+import { ErpDataAdmin } from './admin/erp'
 
 interface Sec { key: string; label: string; icon: string; group: string; C: React.ComponentType; count?: (s: ReturnType<typeof useStore.getState>) => number }
 const SECTIONS: Sec[] = [
@@ -20,6 +21,7 @@ const SECTIONS: Sec[] = [
   { key: 'users', label: 'Users', icon: 'UserCog', group: 'Masters', C: UserAdmin, count: (s) => s.users.length },
   { key: 'vendors', label: 'Vendor master', icon: 'Store', group: 'Masters', C: VendorAdmin, count: (s) => s.suppliers.length },
   { key: 'parts', label: 'Part master', icon: 'Package', group: 'Masters', C: PartAdmin, count: (s) => s.parts.length },
+  { key: 'erp', label: 'ERP data (SAP, MRN)', icon: 'Database', group: 'Masters', C: ErpDataAdmin },
   { key: 'approval', label: 'Who acts', icon: 'GitBranch', group: 'Rules', C: ApprovalAdmin, count: () => 8 },
   { key: 'drops', label: 'Drop reasons', icon: 'CircleX', group: 'Rules', C: DropReasonsAdmin, count: (s) => s.dropReasons.length },
   { key: 'sla', label: 'SLA & reminder rules', icon: 'Timer', group: 'Rules', C: SlaAdmin, count: (s) => s.slaRules.length },

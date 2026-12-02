@@ -36,6 +36,8 @@ export const NAV: NavItem[] = [
   { key: 'execution', label: 'Execution Hub', path: '/execution', icon: 'Rocket', roles: ['buyer', 'lead', 'head', 'finance', 'mgmt', 'admin', 'execowner', ...LADDER], module: 'M8', section: 'Implementation', spaces: ['CO'] },
   // pinned at the bottom in every workspace: Scope & Methodology just above MIS. The NPD master (read-only, from VMS) is not
   // in the sidebar; /npd still opens from an idea's NPD link.
+  // ERP data: the SAP item master and the consolidated MRN FY'26, read-only, for every ID
+  { key: 'erp', label: 'ERP data', path: '/erp', icon: 'Database', roles: ALL, section: 'Pinned', pinned: true },
   { key: 'scope', label: 'Scope & Methodology', path: '/scope', icon: 'BookOpenText', roles: ALL, section: 'Pinned', pinned: true },
   { key: 'reports', label: 'MIS', path: '/reports', icon: 'ChartColumnBig', roles: ['buyer', 'lead', 'head', 'finance', 'mgmt', 'admin', 'execowner', 'deptlead', 'depthead'], module: 'M10', section: 'Pinned', pinned: true },
 ]
@@ -53,6 +55,7 @@ export const spaceForPath = (path: string): Space | null => {
   if (path === '/' || path.startsWith('/scope') || path.startsWith('/reports') || path.startsWith('/queue')) return null
   if (path.startsWith('/execution') || path.startsWith('/proof')) return 'CO'
   if (path.startsWith('/npd')) return null
+  if (path.startsWith('/erp')) return null
   return 'IN'
 }
 export const ROLE_LABEL: Record<RoleKey, string> = { submitter: 'Idea Submitter', supplier: 'Supplier', buyer: 'Commodity Buyer', lead: 'Commodity Lead', head: 'Sourcing Head', finance: 'Finance Verifier', mgmt: 'Management', admin: 'Management', teamlead: 'Team lead', deptlead: 'Workshop Owner', depthead: 'Department head', execowner: 'Execution Manager' }
