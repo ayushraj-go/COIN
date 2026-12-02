@@ -19,7 +19,7 @@ export function ErpDataAdmin() {
           <KV k="Materials" v={num(s.i.materials)} />
           <KV k="Material × plant rows" v={num(s.i.rows)} />
           <KV k="Plants · material groups" v={`${s.i.plants.length} · ${s.i.groups.length}`} />
-          <KV k="Rows with a price" v={`${num(s.i.priced)} (${num(s.i.placeholder)} at the ₹ 0.01 placeholder)`} />
+          <KV k="Rows with a price" v={`${num(s.i.priced)} (${num(s.i.placeholder)} with no price yet: ₹ 0.01 or 0.00)`} />
           <KV k="Material type" v={s.i.mtyp.map((m) => m.key).join(', ')} />
         </Card>
         <Card title="Consolidated MRN FY'26" subtitle={`${data.mrnPack.source.file} · ${data.mrnPack.source.pages} pages`} icon="Truck"

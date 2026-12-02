@@ -97,7 +97,7 @@ Two ERP extracts ship with COIN, row for row, and are always there without a dat
 
 | Extract | Source file | What it holds |
 |---|---|---|
-| Item Master (SAP) | `25. Item Master 21st Oct 26.pdf`, 100 pages | 5,099 material × plant rows, 2,574 materials, 14 plants, 40 material groups; type ROH; price per row (2,033 rows carry the ₹ 0.01 placeholder) |
+| Item Master (SAP) | `25. Item Master 21st Oct 26.pdf`, 100 pages | 5,099 material × plant rows, 2,574 materials, 14 plants, 40 material groups; type ROH; price per row (2,033 rows have no price yet: 1,629 at ₹ 0.01, 404 at ₹ 0.00) |
 | Consolidated MRN FY'26 | `Consolidated MRN FY'26.pdf`, 8 pages | 454 rows (business unit × item code × unit price), 158 item codes, 14 business units, Apr–Sep amounts; Grand Total ₹ 7,76,03,171.59 |
 
 - The packs live in `src/data/erp/*.json`. On every open the app copies them into this browser's `localStorage` as
@@ -108,7 +108,7 @@ Two ERP extracts ship with COIN, row for row, and are always there without a dat
   per-plant prices, the MRN month chart and business-unit split, and Excel export. Admin & Masters → ERP data summarises them.
 - **Capture My Idea → part picker** offers SAP materials and MRN item codes after two characters. An MRN item fills the
   last MRN price as LBP and Apr–Sep quantity × 2 as annual volume; an SAP material fills the latest priced plant row
-  (a ₹ 0.01 placeholder leaves the price for the user). Not offered on supplier-scoped ideas.
+  (a ₹ 0.01 or 0.00 price leaves the price for the user). Not offered on supplier-scoped ideas.
 - Ctrl+K search finds item codes in both, and the Execution Hub MRN feed links to the register.
 - Neither PDF names vendors: the MRN pivot is filtered on Vendor Name = "(Multiple Items)".
 - To refresh: `python tools/erp/extract_erp_pdfs.py "<Item Master.pdf>" "<Consolidated MRN.pdf>" src/data/erp`

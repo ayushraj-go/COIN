@@ -101,6 +101,8 @@ export function itemStats(rows: ItemRow[]) {
     units: tally(rows, (r) => r.unit),
     mtyp: tally(rows, (r) => r.mtyp),
     placeholder,
+    /** of the placeholder rows, those the PDF prints as 0.00 rather than 0.01 */
+    zeroPrice: rows.filter((r) => r.price === 0).length,
     priced: rows.length - placeholder,
     firstChange: dates[0],
     lastChange: dates[dates.length - 1],
@@ -236,7 +238,7 @@ function itemCandidate(rows: ItemRow[]): ErpCandidate {
   return {
     source: 'Item master', code: r.material, description: r.description, uom: r.unit,
     price: pick ? pick.price : 0, priceSource: 'Item master', volume: 0, plant: r.plant,
-    note: pick ? `Plant ${pick.plant} · ${priced.length} of ${rows.length} plants priced` : `Item master has no price (₹ 0.01 placeholder at ${rows.length} plant${rows.length === 1 ? '' : 's'})`,
+    note: pick ? `Plant ${pick.plant} · ${priced.length} of ${rows.length} plants priced` : `Item master has no price (₹ 0.01 or 0.00 at ${rows.length} plant${rows.length === 1 ? '' : 's'})`,
   }
 }
 
