@@ -86,7 +86,7 @@ function WorkspacePicker({ onPick }: { onPick: (k: SpaceKey) => void }) {
 }
 
 export default function Login() {
-  const { login, toast, ideas, suppliers } = useStore()
+  const { login, toast } = useStore()
   const nav = useNavigate()
   const loc = useLocation() as any
   const [space, setSpace] = useState<SpaceKey | null>(null)
@@ -104,13 +104,6 @@ export default function Login() {
     if (login(email, password)) { toast('Welcome to COIN'); go() }
     else setErr('Invalid ID or password.')
   }
-  const stats: [string, string, string][] = [
-    ['CircleCheckBig', 'Ideas implemented', String(ideas.filter((i) => i.bucket === 'Implemented').length)],
-    ['Lightbulb', 'Ideas in the network', String(ideas.filter((i) => i.stage !== 'Draft').length)],
-    ['Factory', 'Suppliers', String(suppliers.length)],
-    ['LayoutGrid', 'Modules · 25 KPIs', '12'],
-  ]
-
   return (
     <div className="relative min-h-dvh lg:h-dvh w-full overflow-x-hidden bg-[var(--color-gray-50)] text-ink">
       <Backdrop />
@@ -158,16 +151,6 @@ export default function Login() {
                 ))}
               </div>
             </div>
-
-            {/* stats strip */}
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75 }} className="grid grid-cols-4 rounded-2xl bg-white/75 backdrop-blur border border-black/[.06] shadow-[0_1px_2px_rgb(15_27_51/.04)] divide-x divide-black/[.06]">
-              {stats.map(([icon, label, v]) => (
-                <div key={label} className="flex items-center gap-2.5 px-3 py-[clamp(9px,1.5vh,14px)] min-w-0">
-                  <span className="h-8 w-8 rounded-lg bg-slate-100/80 grid place-items-center text-ink-2 shrink-0"><Icon name={icon} size={15} /></span>
-                  <div className="min-w-0"><div className="text-[clamp(16px,2.2vh,20px)] font-bold text-ink tracking-tight num leading-none">{v}</div><div className="text-[11px] text-muted mt-1 truncate">{label}</div></div>
-                </div>
-              ))}
-            </motion.div>
           </section>
 
           {/* Right — step 1 picks the workspace, step 2 signs in; the two swap in place */}
